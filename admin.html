@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DILIP SOLUCIONES SAS - Panel Administrativo</title>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #581c87;
+            --primary-light: #7e22ce;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #cbd5e1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); padding-bottom: 40px; }
+        header { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; padding: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .logo-area h1 { font-size: 1.25rem; font-weight: 700; }
+        .logo-area p { font-size: 0.8rem; opacity: 0.9; }
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 15px; }
+        .card { background: var(--card-bg); border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px; border: 1px solid #e2e8f0; }
+        .card-title { font-size: 1rem; font-weight: 600; color: var(--primary); margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+        .btn { padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; transition: opacity 0.2s; }
+        .btn:hover { opacity: 0.9; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-warning { background: #d97706; color: white; }
+        .btn-danger { background: #dc2626; color: white; }
+        .btn-secondary { background: #475569; color: white; }
+        .edificio-group { margin-bottom: 25px; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+        .edificio-header { background: #f1f5f9; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary); flex-wrap: wrap; gap: 10px; }
+        .edificio-title { font-size: 1rem; font-weight: 700; color: var(--primary); }
+        .edificio-meta { font-size: 0.85rem; color: var(--text-muted); display: flex; gap: 15px; margin-top: 4px; flex-wrap: wrap; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th, td { padding: 10px 15px; border: 1px solid #e2e8f0; text-align: left; }
+        th { background: #f8fafc; color: var(--primary); font-weight: 600; }
+        .input-aprobada { width: 70px; padding: 5px; border: 1px solid var(--border); border-radius: 6px; text-align: center; font-weight: 600; transition: border-color 0.2s, background-color 0.2s; }
+        .input-aprobada:focus { outline: none; border-color: var(--primary); background-color: #faf5ff; }
+        .live-badge { background: #22c55e; color: white; font-size: 0.75rem; padding: 3px 8px; border-radius: 12px; display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+        
+        /* Posicionado fuera de pantalla pero siempre renderizado para evitar PDF en blanco */
+        #pdfReportContainer {
+            position: fixed;
+            left: -9999px;
+            top: 0;
+            width: 780px;
+            background: #ffffff;
+            z-index: -1;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area">
+            <h1>DILIP SOLUCIONES SAS</h1>
+            <p>Panel de Control Administrativo (Gerencia)</p>
+        </div>
+        <div>
+            <span class="live-badge">● Sincronizado Google Cloud</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- LOGIN ADMIN -->
+        <div id="adminLogin" class="card" style="max-width: 400px; margin: 40px auto; text-align: center;">
+            <div class="card-title" style="justify-content: center;">🔒 Acceso Administrativo</div>
+            <p style="margin-bottom: 15px; color: var(--text-muted); font-size: 0.9rem;">Ingrese la contraseña de administrador:</p>
+            <input type="password" id="adminPassword" placeholder="****" style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 15px; text-align: center; font-size: 1rem;" onkeypress="if(event.key === 'Enter') verificarPassword()">
+            <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="verificarPassword()">Ingresar al Panel</button>
+        </div>
+
+        <!-- CONTENIDO ADMIN -->
+        <div id="adminContent" style="display: none;">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                    <div>
+                        <h3 style="color: var(--primary);">Consolidado General de Insumos</h3>
+                        <p style="font-size: 0.85rem; color: var(--text-muted);">Sincronizado en tiempo real desde la nube.</p>
+                    </div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button class="btn btn-secondary" onclick="cargarConsolidadoCloud()">🔄 Actualizar desde Nube</button>
+                        <button class="btn btn-warning" onclick="exportarOrdenProveedorPDF()">🏭 Orden Total Proveedores (PDF)</button>
+                        <button class="btn btn-primary" onclick="exportarConsolidadoPDF()">📄 Consolidado por Edificio (PDF)</button>
+                        <button class="btn btn-danger" onclick="resetearConsolidadoCloud()">🗑️ Limpiar Nube</button>
+                    </div>
+                </div>
+
+                <!-- TABLA RESUMEN PROVEEDOR -->
+                <div style="margin-bottom: 25px; background: #faf5ff; border: 2px solid #7e22ce; border-radius: 10px; padding: 18px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <h4 style="color: var(--primary); font-size: 1.05rem; font-weight: 700;">📦 TOTALES SUMADOS PARA ORDEN DE COMPRA A PROVEEDOR</h4>
+                        <span style="font-size: 0.8rem; background: #7e22ce; color: white; padding: 4px 10px; border-radius: 20px; font-weight: 600;" id="badgeTotalItems">0 Insumos Únicos</span>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table style="background: white; border-radius: 8px; overflow: hidden;">
+                            <thead>
+                                <tr style="background: #581c87; color: white;">
+                                    <th>Insumo / Producto</th>
+                                    <th style="width: 160px; text-align: center;">Total Solicitado</th>
+                                    <th style="width: 160px; text-align: center;">Total Aprobado (A Comprar)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyTotalesProveedor"></tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <h4 style="color: var(--text-main); margin-bottom: 15px; font-size: 0.95rem;">🏢 DETALLE DESGLOSADO POR COPROPIEDAD:</h4>
+                <div id="consolidadoAgrupadoContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PLANTILLA RENDERIZADA PARA PDF -->
+    <div id="pdfReportContainer">
+        <div id="pdfPrintableArea" style="padding: 25px; font-family: 'Inter', sans-serif; color: #1e293b; background: #ffffff; width: 100%;">
+            <div style="border-bottom: 3px solid #581c87; padding-bottom: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h1 style="font-size: 1.5rem; color: #581c87; font-weight: 700; margin: 0;">DILIP SOLUCIONES S.A.S</h1>
+                    <p style="font-size: 0.85rem; color: #64748b; margin-top: 3px;">Gestión de Insumos y Logística de Compras</p>
+                </div>
+                <div style="text-align: right;">
+                    <h2 style="font-size: 1.05rem; color: #1e293b; margin: 0;" id="pdfTituloDocumento">ORDEN DE COMPRA A PROVEEDOR</h2>
+                    <p style="font-size: 0.8rem; color: #64748b; margin-top: 3px;" id="pdfFechaGeneracion"></p>
+                </div>
+            </div>
+            <div id="pdfContentBody"></div>
+            <div style="margin-top: 40px; display: flex; justify-content: space-between; font-size: 0.85rem; color: #475569;">
+                <div style="border-top: 1px solid #cbd5e1; width: 45%; padding-top: 8px; text-align: center;">
+                    <strong>Aprobado Por (Administración DILIP)</strong>
+                </div>
+                <div style="border-top: 1px solid #cbd5e1; width: 45%; padding-top: 8px; text-align: center;">
+                    <strong>Firma / Sello Recibido (Proveedor)</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SHEETDB_URL = "https://sheetdb.io/api/v1/u7sduvwgsuqut";
+        let historialGlobal = [];
+
+        const Toast = Swal.mixin({
+            toast: true,
+            position: 'bottom-end',
+            showConfirmButton: false,
+            timer: 2000,
+            timerProgressBar: true
+        });
+
+        function verificarPassword() {
+            let pass = document.getElementById('adminPassword').value;
+            if (pass === "1234") {
+                document.getElementById('adminLogin').style.display = 'none';
+                document.getElementById('adminContent').style.display = 'block';
+                cargarConsolidadoCloud();
+            } else {
+                Swal.fire('Error', 'Contraseña incorrecta', 'error');
+            }
+        }
+
+        async function cargarConsolidadoCloud() {
+            Swal.fire({
+                title: 'Sincronizando...',
+                text: 'Obteniendo pedidos de la nube...',
+                allowOutsideClick: false,
+                didOpen: () => { Swal.showLoading(); }
+            });
+
+            try {
+                let response = await fetch(SHEETDB_URL);
+                if (!response.ok) throw new Error('Error al conectar');
+                historialGlobal = await response.json();
+                Swal.close();
+                renderizarPanel();
+            } catch(e) {
+                Swal.fire('Error', 'No se pudo conectar con la nube.', 'error');
+            }
+        }
+
+        function actualizarTablaTotales() {
+            let tbodyProveedor = document.getElementById('tbodyTotalesProveedor');
+            tbodyProveedor.innerHTML = '';
+
+            if (!historialGlobal || historialGlobal.length === 0) {
+                tbodyProveedor.innerHTML = '<tr><td colspan="3" style="text-align: center; color: var(--text-muted);">Sin datos para sumar</td></tr>';
+                document.getElementById('badgeTotalItems').textContent = '0 Insumos Únicos';
+                return;
+            }
+
+            let sumatoriaInsumos = {};
+            historialGlobal.forEach(item => {
+                let prod = item.producto;
+                let cant = parseInt(item.cantidad) || 0;
+                let apr = (item.aprobada !== undefined && item.aprobada !== '' && item.aprobada !== null) 
+                    ? parseInt(item.aprobada) 
+                    : cant;
+
+                if (!sumatoriaInsumos[prod]) {
+                    sumatoriaInsumos[prod] = { pedida: 0, aprobada: 0 };
+                }
+                sumatoriaInsumos[prod].pedida += cant;
+                sumatoriaInsumos[prod].aprobada += apr;
+            });
+
+            document.getElementById('badgeTotalItems').textContent = Object.keys(sumatoriaInsumos).length + ' Insumos Únicos';
+
+            let grandTotalPedida = 0;
+            let grandTotalAprobada = 0;
+
+            for (let prod in sumatoriaInsumos) {
+                let row = document.createElement('tr');
+                grandTotalPedida += sumatoriaInsumos[prod].pedida;
+                grandTotalAprobada += sumatoriaInsumos[prod].aprobada;
+
+                row.innerHTML = `
+                    <td style="font-weight: 600; color: var(--primary);">${prod}</td>
+                    <td style="text-align: center; font-weight: 600;">${sumatoriaInsumos[prod].pedida}</td>
+                    <td style="text-align: center; font-weight: 700; color: #16a34a; font-size: 0.95rem;">${sumatoriaInsumos[prod].aprobada}</td>
+                `;
+                tbodyProveedor.appendChild(row);
+            }
+
+            let rowTotal = document.createElement('tr');
+            rowTotal.style.background = "#f1f5f9";
+            rowTotal.innerHTML = `
+                <td style="font-weight: 700; text-align: right;">TOTAL UNIDADES:</td>
+                <td style="text-align: center; font-weight: 700;">${grandTotalPedida}</td>
+                <td style="text-align: center; font-weight: 800; color: #16a34a; font-size: 1rem;">${grandTotalAprobada}</td>
+            `;
+            tbodyProveedor.appendChild(rowTotal);
+        }
+
+        function renderizarPanel() {
+            let container = document.getElementById('consolidadoAgrupadoContainer');
+            container.innerHTML = '';
+
+            actualizarTablaTotales();
+
+            if (!historialGlobal || historialGlobal.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 30px; color: var(--text-muted);">No hay pedidos registrados en la nube todavía.</div>';
+                return;
+            }
+
+            let grupos = {};
+            historialGlobal.forEach((item, index) => {
+                let ed = item.edificio;
+                if (!grupos[ed]) {
+                    grupos[ed] = {
+                        direccion: item.direccion,
+                        operario: item.operario,
+                        fecha: item.fecha,
+                        items: []
+                    };
+                }
+                grupos[ed].items.push({ ...item, cloudIndex: index });
+            });
+
+            for (let ed in grupos) {
+                let g = grupos[ed];
+                let card = document.createElement('div');
+                card.className = 'edificio-group';
+
+                let rowsHtml = '';
+                g.items.forEach(it => {
+                    let aprVal = (it.aprobada !== undefined && it.aprobada !== '' && it.aprobada !== null) ? it.aprobada : it.cantidad;
+                    rowsHtml += `
+                        <tr>
+                            <td style="font-weight: 500;">${it.producto}</td>
+                            <td style="text-align: center; font-weight: 600;">${it.cantidad}</td>
+                            <td style="text-align: center;">
+                                <input type="number" class="input-aprobada" value="${aprVal}" min="0" 
+                                    onchange="actualizarAprobadaCloud(${it.cloudIndex}, this.value)">
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                card.innerHTML = `
+                    <div class="edificio-header">
+                        <div>
+                            <div class="edificio-title">🏢 ${ed}</div>
+                            <div class="edificio-meta">
+                                <span>📍 ${g.direccion}</span>
+                                <span>👤 Operario: <strong>${g.operario}</strong></span>
+                                <span>📅 Fecha: ${g.fecha}</span>
+                            </div>
+                        </div>
+                        <div>
+                            <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="exportarPDFEdificio('${ed}')">📄 PDF Edificio</button>
+                        </div>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Insumo / Producto</th>
+                                    <th style="width: 140px; text-align: center;">Cant. Pedida</th>
+                                    <th style="width: 160px; text-align: center;">Cant. Aprobada</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rowsHtml}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+                container.appendChild(card);
+            }
+        }
+
+        async function actualizarAprobadaCloud(index, nuevaAprobada) {
+            const itemLocal = historialGlobal[index];
+            if (!itemLocal) return;
+
+            let valorFinal = nuevaAprobada === '' || parseInt(nuevaAprobada) < 0 ? 0 : parseInt(nuevaAprobada);
+
+            // 1. Actualiza memoria y tabla superior de totales de inmediato
+            itemLocal.aprobada = valorFinal;
+            actualizarTablaTotales();
+
+            // 2. Envía PATCH a SheetDB usando la ruta válida columna/valor
+            const prodEnc = encodeURIComponent(itemLocal.producto.trim());
+            const edifEnc = encodeURIComponent(itemLocal.edificio.trim());
+            const payload = JSON.stringify({ data: { aprobada: valorFinal } });
+            const headers = {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+            };
+
+            try {
+                let res = await fetch(`${SHEETDB_URL}/producto/${prodEnc}/edificio/${edifEnc}`, {
+                    method: 'PATCH',
+                    headers,
+                    body: payload
+                });
+
+                // Si SheetDB responde 404 por doble filtro, intenta filtrar solo por producto
+                if (res.status === 404) {
+                    res = await fetch(`${SHEETDB_URL}/producto/${prodEnc}`, {
+                        method: 'PATCH',
+                        headers,
+                        body: payload
+                    });
+                }
+
+                const textoRespuesta = await res.text();
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status} -> ${textoRespuesta}`);
+                }
+
+                Toast.fire({
+                    icon: 'success',
+                    title: 'Total actualizado y guardado'
+                });
+            } catch (e) {
+                console.error("Detalle error SheetDB:", e);
+                Toast.fire({
+                    icon: 'error',
+                    title: 'No guardó en Sheets'
+                });
+            }
+        }
+
+        async function resetearConsolidadoCloud() {
+            Swal.fire({
+                title: '¿Limpiar toda la nube?',
+                text: "Se borrarán todos los registros de la hoja de Google Sheets.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                confirmButtonText: 'Sí, borrar todo'
+            }).then(async (result) => {
+                if (result.isConfirmed) {
+                    Swal.fire({ title: 'Eliminando...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
+                    try {
+                        await fetch(SHEETDB_URL + '/all', { method: 'DELETE' });
+                        historialGlobal = [];
+                        renderizarPanel();
+                        Swal.fire('Limpiado', 'La base de datos en la nube está vacía.', 'success');
+                    } catch(e) {
+                        Swal.fire('Error', 'No se pudo vaciar la nube.', 'error');
+                    }
+                }
+            });
+        }
+
+        function exportarOrdenProveedorPDF() {
+            if (!historialGlobal || historialGlobal.length === 0) {
+                Swal.fire('Sin Datos', 'No hay pedidos para consolidar.', 'info');
+                return;
+            }
+
+            const hoy = new Date().toLocaleDateString('es-CO');
+            document.getElementById('pdfTituloDocumento').textContent = "ORDEN DE COMPRA A PROVEEDOR";
+            document.getElementById('pdfFechaGeneracion').textContent = "Fecha Emisión: " + hoy;
+
+            let sumatoriaInsumos = {};
+            historialGlobal.forEach(item => {
+                let prod = item.producto;
+                let cant = parseInt(item.cantidad) || 0;
+                let apr = (item.aprobada !== undefined && item.aprobada !== '' && item.aprobada !== null) ? parseInt(item.aprobada) : cant;
+                if (!sumatoriaInsumos[prod]) {
+                    sumatoriaInsumos[prod] = { pedida: 0, aprobada: 0 };
+                }
+                sumatoriaInsumos[prod].pedida += cant;
+                sumatoriaInsumos[prod].aprobada += apr;
+            });
+
+            let grandTotalPedida = 0;
+            let grandTotalAprobada = 0;
+
+            let bodyHtml = `
+                <div style="background: #faf5ff; padding: 12px 15px; border-radius: 6px; border: 1px solid #7e22ce; margin-bottom: 20px;">
+                    <p style="margin: 3px 0; font-size: 0.95rem; color: #581c87;"><strong>Resumen Consolidado de Compras:</strong> Acumulado total de insumos requeridos para todas las copropiedades atendidas por DILIP SOLUCIONES S.A.S.</p>
+                </div>
+                <table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem;">
+                    <thead>
+                        <tr style="background: #581c87; color: white;">
+                            <th style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: left;">Insumo / Descripción Producto</th>
+                            <th style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center; width: 140px;">Cant. Solicitada</th>
+                            <th style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center; width: 160px;">CANT. A COMPRAR (APROBADA)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            for (let prod in sumatoriaInsumos) {
+                grandTotalPedida += sumatoriaInsumos[prod].pedida;
+                grandTotalAprobada += sumatoriaInsumos[prod].aprobada;
+                bodyHtml += `
+                    <tr>
+                        <td style="padding: 7px 10px; border: 1px solid #cbd5e1; font-weight: 500;">${prod}</td>
+                        <td style="padding: 7px 10px; border: 1px solid #cbd5e1; text-align: center;">${sumatoriaInsumos[prod].pedida}</td>
+                        <td style="padding: 7px 10px; border: 1px solid #cbd5e1; text-align: center; font-weight: bold; color: #16a34a; font-size: 1rem;">${sumatoriaInsumos[prod].aprobada}</td>
+                    </tr>
+                `;
+            }
+
+            bodyHtml += `
+                    <tr style="background: #f1f5f9; font-weight: bold;">
+                        <td style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: right;">TOTAL UNIDADES ACUMULADAS:</td>
+                        <td style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center;">${grandTotalPedida}</td>
+                        <td style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center; color: #16a34a; font-size: 1.05rem;">${grandTotalAprobada}</td>
+                    </tr>
+                </tbody>
+            </table>
+            `;
+
+            document.getElementById('pdfContentBody').innerHTML = bodyHtml;
+            generarPDFDownload("Orden_Compra_Proveedor_" + hoy.replace(/\//g, '-') + ".pdf");
+        }
+
+        function exportarPDFEdificio(nombreEdificio) {
+            let itemsEdificio = historialGlobal.filter(i => i.edificio === nombreEdificio);
+            if (itemsEdificio.length === 0) return;
+
+            let primerItem = itemsEdificio[0];
+            document.getElementById('pdfTituloDocumento').textContent = "PLANILLA DE DESPACHO E INSUMOS";
+            document.getElementById('pdfFechaGeneracion').textContent = "Fecha: " + primerItem.fecha;
+
+            let bodyHtml = `
+                <div style="background: #f8fafc; padding: 12px 15px; border-radius: 6px; border: 1px solid #e2e8f0; margin-bottom: 20px;">
+                    <p style="margin: 3px 0; font-size: 0.95rem;"><strong>Edificio / Copropiedad:</strong> ${primerItem.edificio}</p>
+                    <p style="margin: 3px 0; font-size: 0.95rem;"><strong>Dirección:</strong> ${primerItem.direccion}</p>
+                    <p style="margin: 3px 0; font-size: 0.95rem;"><strong>Operario Responsable:</strong> ${primerItem.operario}</p>
+                </div>
+                <table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem;">
+                    <thead>
+                        <tr style="background: #581c87; color: white;">
+                            <th style="padding: 10px; border: 1px solid #cbd5e1; text-align: left;">Insumo</th>
+                            <th style="padding: 10px; border: 1px solid #cbd5e1; text-align: center; width: 120px;">Cant. Pedida</th>
+                            <th style="padding: 10px; border: 1px solid #cbd5e1; text-align: center; width: 140px;">Cant. Aprobada</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            itemsEdificio.forEach(it => {
+                let aprVal = (it.aprobada !== undefined && it.aprobada !== '' && it.aprobada !== null) ? it.aprobada : it.cantidad;
+                bodyHtml += `
+                    <tr>
+                        <td style="padding: 8px 10px; border: 1px solid #cbd5e1;">${it.producto}</td>
+                        <td style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center;">${it.cantidad}</td>
+                        <td style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center; font-weight: bold;">${aprVal}</td>
+                    </tr>
+                `;
+            });
+
+            bodyHtml += `</tbody></table>`;
+            document.getElementById('pdfContentBody').innerHTML = bodyHtml;
+            generarPDFDownload("Despacho_" + nombreEdificio.replace(/[^a-zA-Z0-9]/g, '_') + ".pdf");
+        }
+
+        function exportarConsolidadoPDF() {
+            if (!historialGlobal || historialGlobal.length === 0) {
+                Swal.fire('Sin Datos', 'No hay registros para exportar.', 'info');
+                return;
+            }
+
+            const hoy = new Date().toLocaleDateString('es-CO');
+            document.getElementById('pdfTituloDocumento').textContent = "CONSOLIDADO DE DESPACHOS POR EDIFICIO";
+            document.getElementById('pdfFechaGeneracion').textContent = "Fecha Emisión: " + hoy;
+
+            let grupos = {};
+            historialGlobal.forEach(item => {
+                if (!grupos[item.edificio]) {
+                    grupos[item.edificio] = {
+                        direccion: item.direccion,
+                        operario: item.operario,
+                        fecha: item.fecha,
+                        items: []
+                    };
+                }
+                grupos[item.edificio].items.push(item);
+            });
+
+            let bodyHtml = '';
+            for (let ed in grupos) {
+                let g = grupos[ed];
+                bodyHtml += `
+                    <div style="margin-bottom: 25px; page-break-inside: avoid;">
+                        <div style="background: #f1f5f9; padding: 10px 12px; border-left: 4px solid #581c87; margin-bottom: 8px;">
+                            <h3 style="margin: 0; font-size: 1rem; color: #581c87;">${ed}</h3>
+                            <p style="margin: 2px 0 0 0; font-size: 0.8rem; color: #64748b;">
+                                📍 ${g.direccion} | 👤 Operario: ${g.operario} | 📅 Fecha: ${g.fecha}
+                            </p>
+                        </div>
+                        <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+                            <thead>
+                                <tr style="background: #f8fafc; color: #581c87;">
+                                    <th style="padding: 6px 10px; border: 1px solid #cbd5e1; text-align: left;">Insumo</th>
+                                    <th style="padding: 6px 10px; border: 1px solid #cbd5e1; text-align: center; width: 100px;">Solicitado</th>
+                                    <th style="padding: 6px 10px; border: 1px solid #cbd5e1; text-align: center; width: 100px;">Aprobado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+
+                g.items.forEach(it => {
+                    let aprVal = (it.aprobada !== undefined && it.aprobada !== '' && it.aprobada !== null) ? it.aprobada : it.cantidad;
+                    bodyHtml += `
+                        <tr>
+                            <td style="padding: 6px 10px; border: 1px solid #cbd5e1;">${it.producto}</td>
+                            <td style="padding: 6px 10px; border: 1px solid #cbd5e1; text-align: center;">${it.cantidad}</td>
+                            <td style="padding: 6px 10px; border: 1px solid #cbd5e1; text-align: center; font-weight: bold;">${aprVal}</td>
+                        </tr>
+                    `;
+                });
+
+                bodyHtml += `</tbody></table></div>`;
+            }
+
+            document.getElementById('pdfContentBody').innerHTML = bodyHtml;
+            generarPDFDownload("Consolidado_Despachos_" + hoy.replace(/\//g, '-') + ".pdf");
+        }
+
+        function generarPDFDownload(filename) {
+            const element = document.getElementById('pdfPrintableArea');
+            const opt = {
+                margin:       [10, 10, 10, 10],
+                filename:     filename,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, scrollX: 0, scrollY: 0 },
+                jsPDF:        { unit: 'mm', format: 'letter', orientation: 'portrait' }
+            };
+
+            requestAnimationFrame(() => {
+                setTimeout(() => {
+                    html2pdf().set(opt).from(element).save();
+                }, 100);
+            });
+        }
+    </script>
+</body>
+</html>
